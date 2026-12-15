@@ -1,0 +1,66 @@
+'use client'
+
+import { useLang } from '@/lib/lang-context'
+import { KpiCard } from '@/components/KpiCard'
+import { CourierRatingsTable } from '@/components/research/CourierRatingsTable'
+import { QuestionDistributionGrid } from '@/components/research/QuestionDistributionGrid'
+import type { AggMap, CourierRating, Survey, SurveyQuestion } from '@/lib/surveys'
+
+type Props = {
+  survey: Survey
+  questions: SurveyQuestion[]
+  aggregates: AggMap
+  ratings: CourierRating[]
+  totalRespondents: number
+}
+
+function shortDate(iso: string | null, lang: string): string {
+  if (!iso) return ''
+  return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : 'hr-HR', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+export function SurveyOverviewGeneric({ survey, questions, aggregates, ratings, totalRespondents }: Props) {
+  const { lang } = useLang()
+  const isEn = lang === 'en'
+  const topRating = ratings[0]
+
+  return (
+    <div>
+      {survey.description && <p className="text-gray-600 mb-6 max-w-3xl">{survey.description}</p>}
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <KpiCard label={isEn ? 'Respondents' : 'Ispitanika'} value={String(totalRespondents)} />
+        <KpiCard
+          label={isEn ? 'Period' : 'Razdoblje'}
+          value={survey.period_start && survey.period_end
+            ? `${shortDate(survey.period_start, lang)} – ${shortDate(survey.period_end, lang)}`
+            : '—'}
+        />
+        <KpiCard label={isEn ? 'Questions' : 'Pitanja'} value={String(questions.length)} />
+        {topRating && (
+          <KpiCard
+            label={isEn ? 'Top-rated courier' : 'Najbolje ocijenjena služba'}
+            value={topRating.courier}
+            sub={`${isEn ? 'avg.' : 'prosjek'} ${topRating.avgOverall} (n=${topRating.n})`}
+          />
+        )}
+      </div>
+
+      {ratings.length > 0 && (
+        <section className="bg-white rounded-xl border border-gray-200 p-6 mb-8">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
+            {isEn ? 'Courier ratings' : 'Ocjene dostavnih službi'}
+          </h2>
+          <CourierRatingsTable ratings={ratings} />
+        </section>
+      )}
+
+      <section>
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">
+          {isEn ? 'Key distributions' : 'Ključne raspodjele'}
+        </h2>
+        <QuestionDistributionGrid questions={questions} aggregates={aggregates} limit={6} />
+      </section>
+    </div>
+  )
+}
