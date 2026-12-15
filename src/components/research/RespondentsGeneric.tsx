@@ -37,6 +37,21 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
     return m
   }, [answers])
 
+  // "Membership interest" question (e.g. web-trgovine's "...kod za 20% popusta
+  // za prvo učlanjenje?"): a non-member who answered "Da" wants to join.
+  const interestQuestionId = useMemo(() => {
+    const q = questions.find(q =>
+      /u[čc]lanjenj|postati\s+[čc]lan/i.test(q.label) && !/za[šs]to/i.test(q.label)
+    )
+    return q?.id ?? null
+  }, [questions])
+
+  function wantsToJoin(responseId: string): boolean {
+    if (!interestQuestionId) return false
+    const rows = answersByResponse.get(responseId)?.get(interestQuestionId)
+    return !!rows?.some(a => (a.option ?? '').trim().toLowerCase() === 'da')
+  }
+
   const sorted = [...responses].sort((a, b) => (b.submitted_at ?? '').localeCompare(a.submitted_at ?? ''))
 
   if (sorted.length === 0) {
@@ -71,7 +86,13 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
                   <td className="py-3 px-4 font-medium text-gray-900">{isAdmin ? identifier : r.anon_code}</td>
                   {isAdmin && <td className="py-3 px-4 text-gray-500">{priv?.email ?? '—'}</td>}
                   <td className="py-3 px-4 text-gray-500">{shortDate(r.submitted_at, lang)}</td>
-                  <td className="py-3 px-4 text-gray-500">{r.is_member == null ? '—' : r.is_member ? '✓' : '—'}</td>
+                  <td className="py-3 px-4 text-gray-500">
+                    {r.is_member
+                      ? '✓'
+                      : wantsToJoin(r.id)
+                        ? <span className="inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">{t.surveyTabs.wantsMembership}</span>
+                        : '—'}
+                  </td>
                   <td className="py-3 px-4 text-center text-gray-400">
                     <span className={`inline-block transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}>▾</span>
                   </td>
