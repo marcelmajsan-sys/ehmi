@@ -56,6 +56,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
       await logQuery({ ...logBase, sql: e.sql ?? null, success: false, error: e.message })
       return NextResponse.json({ error: e.message, sql: e.sql }, { status: e.status })
     }
-    throw e
+    // Raw errors (most often the Anthropic API call itself — bad/expired
+    // ANTHROPIC_API_KEY, exhausted credits, rate limit) were previously
+    // re-thrown, surfacing to the client as an opaque "Network error" with the
+    // real cause lost. Log the message and return it as JSON so the UI shows
+    // what actually went wrong.
+    const message = e instanceof Error ? e.message : 'Unexpected error'
+    await logQuery({ ...logBase, success: false, error: message })
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }
