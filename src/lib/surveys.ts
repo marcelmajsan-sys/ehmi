@@ -190,6 +190,37 @@ export function buildAggregates(answers: SurveyAnswerPublic[], questions: Survey
   return map
 }
 
+export type OtherAnswer = { answer_value: string; count: number }
+export type OtherAnswerMap = Record<string, OtherAnswer[]>
+
+// Free-text "Ostalo" write-ins for generic-model surveys. Here a write-in is a
+// row that carries BOTH an option (the marker the respondent picked, e.g.
+// "Neku drugu (navedite koju)") AND value_text (what they typed) — which the
+// import script writes as one row. That distinguishes it from a pure `text`
+// question answer (value_text, no option → belongs in TextAnswersList). Keyed
+// by question.key, counted per distinct respondent, sorted most-frequent first.
+export function buildOtherAnswers(answers: SurveyAnswerPublic[], questions: SurveyQuestion[]): OtherAnswerMap {
+  const idToKey = new Map(questions.map(q => [q.id, q.key]))
+  const perQuestion = new Map<string, Map<string, Set<string>>>()
+  for (const a of answers) {
+    if (!a.value_text || !a.option) continue
+    const key = idToKey.get(a.question_id)
+    if (!key) continue
+    if (!perQuestion.has(key)) perQuestion.set(key, new Map())
+    const byText = perQuestion.get(key)!
+    if (!byText.has(a.value_text)) byText.set(a.value_text, new Set())
+    byText.get(a.value_text)!.add(a.response_id)
+  }
+
+  const out: OtherAnswerMap = {}
+  for (const [key, byText] of perQuestion) {
+    out[key] = [...byText.entries()]
+      .map(([answer_value, ids]) => ({ answer_value, count: ids.size }))
+      .sort((a, b) => b.count - a.count || a.answer_value.localeCompare(b.answer_value))
+  }
+  return out
+}
+
 export type CourierRating = {
   questionKey: string
   courier: string
