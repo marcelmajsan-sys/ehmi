@@ -14,6 +14,20 @@ type Props = {
   totalRespondents: number
 }
 
+// Curated "Key distributions" per survey — an explicit, ordered list of
+// question keys shown on the overview instead of the default "first 6 by
+// position". Surveys without an entry fall back to that default.
+const FEATURED_OVERVIEW_KEYS: Record<string, string[]> = {
+  'logistika-dostava-2026': [
+    'q00_koliko_paketa_prosjecno_dnevno_otpremate',
+    'q01_kako_isporucujete_proizvode_narucene_preko_vaseg_webshopa',
+    'q19_koja_je_prosjecna_cijena_koju_placate_za_door_to_door_dosta',
+    'q03_koji_postotak_vasih_kupaca_zavrsi_kupovinu_uz_preuzimanje_r',
+    'q08_koliko_paketa_saljete_u_inozemstvo_na_dnevnoj_bazi',
+    'q05_koju_dostavnu_sluzbu_koristite',
+  ],
+}
+
 function shortDate(iso: string | null, lang: string): string {
   if (!iso) return ''
   return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : 'hr-HR', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -59,7 +73,12 @@ export function SurveyOverviewGeneric({ survey, questions, aggregates, ratings, 
         <h2 className="text-lg font-semibold text-gray-900 mb-4">
           {isEn ? 'Key distributions' : 'Ključne raspodjele'}
         </h2>
-        <QuestionDistributionGrid questions={questions} aggregates={aggregates} limit={6} />
+        <QuestionDistributionGrid
+          questions={questions}
+          aggregates={aggregates}
+          limit={6}
+          featuredKeys={FEATURED_OVERVIEW_KEYS[survey.slug]}
+        />
       </section>
     </div>
   )

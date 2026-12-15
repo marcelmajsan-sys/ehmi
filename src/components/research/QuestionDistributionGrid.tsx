@@ -10,14 +10,24 @@ type Props = {
   aggregates: AggMap
   otherAnswers?: OtherAnswerMap
   limit?: number
+  // Explicit, ordered list of question keys to feature. Overrides `limit` and
+  // the default "first N by position" selection; keys without chart data are
+  // silently skipped.
+  featuredKeys?: string[]
 }
 
-export function QuestionDistributionGrid({ questions, aggregates, otherAnswers = {}, limit }: Props) {
+export function QuestionDistributionGrid({ questions, aggregates, otherAnswers = {}, limit, featuredKeys }: Props) {
   const { t, lang } = useLang()
   const isEn = lang === 'en'
   const chartable = questions.filter(q => q.type === 'single' || q.type === 'multi')
   const withData = chartable.filter(q => (aggregates[q.key]?.length ?? 0) > 0)
-  const shown = limit ? withData.slice(0, limit) : withData
+  let shown: SurveyQuestion[]
+  if (featuredKeys && featuredKeys.length) {
+    const byKey = new Map(withData.map(q => [q.key, q]))
+    shown = featuredKeys.map(k => byKey.get(k)).filter((q): q is SurveyQuestion => Boolean(q))
+  } else {
+    shown = limit ? withData.slice(0, limit) : withData
+  }
 
   if (shown.length === 0) {
     return <p className="text-sm text-gray-400 py-6 text-center">{t.surveyTabs.noQuestions}</p>
