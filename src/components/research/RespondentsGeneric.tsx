@@ -37,8 +37,12 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
     return m
   }, [answers])
 
-  // "Membership interest" question (e.g. web-trgovine's "...kod za 20% popusta
-  // za prvo učlanjenje?"): a non-member who answered "Da" wants to join.
+  // A respondent "wants to join" the association when either:
+  //  • an answer option signals intent to join — e.g. logistika's membership
+  //    question has the option "Ne, ali planiram postati" (not a member yet,
+  //    but plans to); or
+  //  • (web-trgovine) they answered "Da" to the "…kod za 20% popusta za prvo
+  //    učlanjenje?" question — detected as the membership-interest question.
   const interestQuestionId = useMemo(() => {
     const q = questions.find(q =>
       /u[čc]lanjenj|postati\s+[čc]lan/i.test(q.label) && !/za[šs]to/i.test(q.label)
@@ -46,10 +50,19 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
     return q?.id ?? null
   }, [questions])
 
+  const WANTS_OPTION_RE = /planiram\s+postati|želim\s+(se\s+)?u[čc]laniti|želim\s+postati|postati\s+[čc]lan/i
+
   function wantsToJoin(responseId: string): boolean {
-    if (!interestQuestionId) return false
-    const rows = answersByResponse.get(responseId)?.get(interestQuestionId)
-    return !!rows?.some(a => (a.option ?? '').trim().toLowerCase() === 'da')
+    const byQ = answersByResponse.get(responseId)
+    if (!byQ) return false
+    for (const rows of byQ.values()) {
+      if (rows.some(a => WANTS_OPTION_RE.test(a.option ?? ''))) return true
+    }
+    if (interestQuestionId) {
+      const rows = byQ.get(interestQuestionId)
+      if (rows?.some(a => (a.option ?? '').trim().toLowerCase() === 'da')) return true
+    }
+    return false
   }
 
   const sorted = [...responses].sort((a, b) => (b.submitted_at ?? '').localeCompare(a.submitted_at ?? ''))

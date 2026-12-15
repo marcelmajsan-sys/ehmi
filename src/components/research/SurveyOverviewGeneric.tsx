@@ -71,7 +71,7 @@ export function SurveyOverviewGeneric({ survey, questions, aggregates, ratings, 
 
       <section>
         <h2 className="text-lg font-semibold text-gray-900 mb-4">
-          {isEn ? 'Key distributions' : 'Ključne raspodjele'}
+          {isEn ? 'Highlights' : 'Izdvojene informacije'}
         </h2>
         <QuestionDistributionGrid
           questions={questions}
