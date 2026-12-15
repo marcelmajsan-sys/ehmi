@@ -19,6 +19,7 @@ function shortDate(iso: string | null, lang: string): string {
 
 export function RespondentsGeneric({ responses, answers, questions, respondentsPrivate, isAdmin }: Props) {
   const { t, lang } = useLang()
+  const isEn = lang === 'en'
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const privateByResponse = useMemo(
@@ -65,16 +66,47 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
     return false
   }
 
+  const [memberFilter, setMemberFilter] = useState<'all' | 'da' | 'ne' | 'zeli'>('all')
+
   const sorted = [...responses].sort((a, b) => (b.submitted_at ?? '').localeCompare(a.submitted_at ?? ''))
 
   if (sorted.length === 0) {
     return <p className="text-sm text-gray-400 py-12 text-center">{t.surveyTabs.noRespondents}</p>
   }
 
+  const memberStatus = (r: SurveyResponseRow): 'da' | 'zeli' | 'ne' =>
+    r.is_member ? 'da' : wantsToJoin(r.id) ? 'zeli' : 'ne'
+  const counts: Record<'all' | 'da' | 'ne' | 'zeli', number> = { all: sorted.length, da: 0, ne: 0, zeli: 0 }
+  for (const r of sorted) counts[memberStatus(r)]++
+  const visible = memberFilter === 'all' ? sorted : sorted.filter(r => memberStatus(r) === memberFilter)
+  const filters: { key: 'all' | 'da' | 'ne' | 'zeli'; label: string }[] = [
+    { key: 'all', label: isEn ? 'All' : 'Svi' },
+    { key: 'da', label: 'Da' },
+    { key: 'ne', label: 'Ne' },
+    { key: 'zeli', label: 'ŽELI' },
+  ]
+
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-sm">
+    <div>
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <span className="text-xs font-medium text-gray-500 mr-1">{t.surveyTabs.member}:</span>
+        {filters.map(f => (
+          <button
+            key={f.key}
+            onClick={() => setMemberFilter(f.key)}
+            className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
+              memberFilter === f.key
+                ? 'border-blue-500 bg-blue-50 text-blue-700'
+                : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+            }`}
+          >
+            {f.label} <span className="text-gray-400">({counts[f.key]})</span>
+          </button>
+        ))}
+      </div>
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-sm">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
               <th className="text-left py-3 px-4 font-medium text-gray-500">{t.surveyTabs.anonCode}</th>
@@ -85,7 +117,14 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {sorted.map(r => {
+            {visible.length === 0 && (
+              <tr>
+                <td colSpan={isAdmin ? 5 : 4} className="py-8 text-center text-sm text-gray-400">
+                  {t.surveyTabs.noRespondents}
+                </td>
+              </tr>
+            )}
+            {visible.map(r => {
               const isOpen = expandedId === r.id
               const priv = isAdmin ? privateByResponse[r.id] : undefined
               const identifier = priv?.webshop_url || priv?.email || `${priv?.first_name ?? ''} ${priv?.last_name ?? ''}`.trim() || r.anon_code
@@ -142,6 +181,7 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
             })}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   )
