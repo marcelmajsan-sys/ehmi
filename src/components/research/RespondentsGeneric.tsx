@@ -50,6 +50,7 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
               <th className="text-left py-3 px-4 font-medium text-gray-500">{t.surveyTabs.anonCode}</th>
+              {isAdmin && <th className="text-left py-3 px-4 font-medium text-gray-500">{t.surveyTabs.email}</th>}
               <th className="text-left py-3 px-4 font-medium text-gray-500">{t.surveyTabs.submitted}</th>
               <th className="text-left py-3 px-4 font-medium text-gray-500">{t.surveyTabs.member}</th>
               <th className="py-3 px-4 w-8" />
@@ -68,6 +69,7 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
                   onClick={() => setExpandedId(isOpen ? null : r.id)}
                 >
                   <td className="py-3 px-4 font-medium text-gray-900">{isAdmin ? identifier : r.anon_code}</td>
+                  {isAdmin && <td className="py-3 px-4 text-gray-500">{priv?.email ?? '—'}</td>}
                   <td className="py-3 px-4 text-gray-500">{shortDate(r.submitted_at, lang)}</td>
                   <td className="py-3 px-4 text-gray-500">{r.is_member == null ? '—' : r.is_member ? '✓' : '—'}</td>
                   <td className="py-3 px-4 text-center text-gray-400">
@@ -76,7 +78,7 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
                 </tr>,
                 isOpen && (
                   <tr key={`${r.id}-exp`}>
-                    <td colSpan={4} className="bg-blue-50 border-t border-blue-100 px-4 py-5">
+                    <td colSpan={isAdmin ? 5 : 4} className="bg-blue-50 border-t border-blue-100 px-4 py-5">
                       <div className="max-w-4xl">
                         {isAdmin && priv && (
                           <div className="flex flex-wrap gap-x-6 gap-y-1 mb-4 text-xs text-gray-500">

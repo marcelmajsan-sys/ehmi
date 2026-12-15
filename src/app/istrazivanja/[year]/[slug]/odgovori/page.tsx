@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import {
   getSurveyBySlug,
@@ -19,6 +20,9 @@ export default async function SurveyRespondentsPage({
 
   const current = await getCurrentUser()
   const isAdmin = current?.role === 'admin'
+  // Respondent-level PII — admin only. Hide the route from partners entirely
+  // (the tab is already admin-gated in SurveyShell; this blocks direct URLs).
+  if (!isAdmin) notFound()
 
   const [questions, answers, responses, respondentsPrivate] = await Promise.all([
     getSurveyQuestions(survey.id),

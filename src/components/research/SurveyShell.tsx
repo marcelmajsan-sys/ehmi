@@ -23,7 +23,8 @@ export function SurveyShell({ survey, role, allSurveys, hasRatings, children }: 
     { href: base, label: t.surveyTabs.overview },
     ...(hasRatings ? [{ href: `${base}/ocjene`, label: t.surveyTabs.ratings }] : []),
     { href: `${base}/pitanja`, label: t.surveyTabs.questions },
-    { href: `${base}/odgovori`, label: t.surveyTabs.respondents },
+    // "Pojedinačni odgovori" surfaces respondent-level PII — admin only.
+    ...(role === 'admin' ? [{ href: `${base}/odgovori`, label: t.surveyTabs.respondents }] : []),
     { href: `${base}/istrazi`, label: t.surveyTabs.explore },
   ]
 
