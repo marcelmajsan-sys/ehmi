@@ -151,12 +151,18 @@ export type CourierRating = {
 // rating_group question. n = distinct respondents who rated that courier at
 // all — doubles as the "uses this courier" signal, since the courier-rating
 // question is only answered by respondents who use that courier.
+//
+// We surface only the TOP N best-rated couriers (by overall average), with no
+// minimum-sample cutoff — a low-n courier still qualifies and is flagged with
+// the "low sample" badge in the table. totalRespondents is accepted for a
+// stable call signature but no longer gates which couriers appear.
 export function buildCourierRatings(
   answers: SurveyAnswerPublic[],
   questions: SurveyQuestion[],
   totalRespondents: number,
-  minSharePct = 20
+  topN = 3
 ): CourierRating[] {
+  void totalRespondents
   const ratingQuestions = questions.filter(q => q.type === 'rating_group')
   const byQuestion = new Map<string, SurveyAnswerPublic[]>()
   for (const a of answers) {
@@ -171,7 +177,6 @@ export function buildCourierRatings(
     const rows = byQuestion.get(q.id)
     if (!rows || !rows.length) continue
     const n = new Set(rows.map(r => r.response_id)).size
-    if (totalRespondents > 0 && (n / totalRespondents) * 100 < minSharePct) continue
 
     const bySubKey = new Map<string, number[]>()
     for (const r of rows) {
@@ -194,7 +199,7 @@ export function buildCourierRatings(
       avgOverall,
     })
   }
-  return out.sort((a, b) => b.avgOverall - a.avgOverall)
+  return out.sort((a, b) => b.avgOverall - a.avgOverall).slice(0, topN)
 }
 
 // "Koliko ste zadovoljni s uslugama GLS-a?" → "GLS". Handles the inconsistent

@@ -5,10 +5,9 @@ import type { CourierRating } from '@/lib/survey-types'
 
 type Props = {
   ratings: CourierRating[]
-  minSharePct?: number
 }
 
-export function CourierRatingsTable({ ratings, minSharePct = 20 }: Props) {
+export function CourierRatingsTable({ ratings }: Props) {
   const { t } = useLang()
 
   if (ratings.length === 0) {
@@ -22,7 +21,7 @@ export function CourierRatingsTable({ ratings, minSharePct = 20 }: Props) {
 
   return (
     <div>
-      <p className="text-xs text-gray-400 mb-3">{t.surveyTabs.minShareNotice(minSharePct)}</p>
+      <p className="text-xs text-gray-400 mb-3">{t.surveyTabs.topRatedNotice}</p>
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead>
