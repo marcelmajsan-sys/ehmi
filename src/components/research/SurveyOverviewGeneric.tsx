@@ -19,12 +19,12 @@ type Props = {
 // position". Surveys without an entry fall back to that default.
 const FEATURED_OVERVIEW_KEYS: Record<string, string[]> = {
   'logistika-dostava-2026': [
+    'q05_koju_dostavnu_sluzbu_koristite',
     'q00_koliko_paketa_prosjecno_dnevno_otpremate',
     'q01_kako_isporucujete_proizvode_narucene_preko_vaseg_webshopa',
-    'q19_koja_je_prosjecna_cijena_koju_placate_za_door_to_door_dosta',
     'q03_koji_postotak_vasih_kupaca_zavrsi_kupovinu_uz_preuzimanje_r',
     'q08_koliko_paketa_saljete_u_inozemstvo_na_dnevnoj_bazi',
-    'q05_koju_dostavnu_sluzbu_koristite',
+    'q19_koja_je_prosjecna_cijena_koju_placate_za_door_to_door_dosta',
   ],
 }
 
