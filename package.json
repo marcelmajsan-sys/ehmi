@@ -8,12 +8,14 @@
     "start": "next start",
     "lint": "eslint",
     "sec:check": "node scripts/sec-check.mjs",
-    "precompute:explore": "node --experimental-strip-types scripts/precompute-explore.ts"
+    "precompute:explore": "node --experimental-strip-types scripts/precompute-explore.ts",
+    "import:survey": "node --experimental-strip-types scripts/import-survey.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.107.0",
+    "exceljs": "^4.4.0",
     "next": "16.2.7",
     "react": "19.2.4",
     "react-dom": "19.2.4",
