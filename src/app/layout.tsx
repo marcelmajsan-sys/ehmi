@@ -30,12 +30,11 @@ export default async function RootLayout({
     <html lang={initialLang} className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-gray-50">
         <LangProvider initial={initialLang}>
-          {currentUser && (
-            <>
-              <Nav email={currentUser.user.email ?? ''} role={currentUser.role} />
-              <VisitTracker />
-            </>
-          )}
+          <Nav
+            email={currentUser?.user.email ?? null}
+            role={currentUser?.role ?? null}
+          />
+          {currentUser && <VisitTracker />}
           <main className="flex-1">{children}</main>
         </LangProvider>
       </body>

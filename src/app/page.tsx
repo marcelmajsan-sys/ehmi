@@ -1,5 +1,5 @@
 import { getCurrentUser } from '@/lib/auth'
-import { listSurveys, type Survey } from '@/lib/surveys'
+import { listSurveys, listPublicSurveys, type Survey } from '@/lib/surveys'
 import { ResearchHomeContent } from '@/components/research/ResearchHomeContent'
 
 export default async function HomePage({
@@ -7,11 +7,10 @@ export default async function HomePage({
 }: {
   searchParams: Promise<{ godina?: string }>
 }) {
-  const [{ godina }, current, surveys] = await Promise.all([
-    searchParams,
-    getCurrentUser(),
-    listSurveys(),
-  ])
+  const [{ godina }, current] = await Promise.all([searchParams, getCurrentUser()])
+  // Logged-in users get the RLS-scoped list (their assigned surveys); anonymous
+  // visitors get the public list of published/collecting surveys.
+  const surveys = current ? await listSurveys() : await listPublicSurveys()
 
   const byYear: Record<number, Survey[]> = {}
   for (const s of surveys) (byYear[s.year] ??= []).push(s)
@@ -29,6 +28,7 @@ export default async function HomePage({
       selectedYear={selectedYear}
       surveysByYear={byYear}
       role={current?.role ?? 'partner'}
+      isAuthenticated={!!current}
       firstSurveyHref={firstSurveyHref}
     />
   )

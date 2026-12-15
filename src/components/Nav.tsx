@@ -7,13 +7,15 @@ import { createClient } from '@/lib/supabase/client'
 import { useLang } from '@/lib/lang-context'
 import { Logo } from '@/components/Logo'
 
-type NavProps = { email: string; role: 'admin' | 'partner' }
+type NavProps = { email: string | null; role: 'admin' | 'partner' | null }
 
 export function Nav({ email, role }: NavProps) {
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
   const { lang, setLang, t } = useLang()
+  const isEn = lang === 'en'
+  const authed = role !== null
   const [menuOpen, setMenuOpen] = useState(false)
 
   const tabs = [
@@ -24,6 +26,29 @@ export function Nav({ email, role }: NavProps) {
     { href: '/admin/activity', label: t.nav.activity, adminOnly: true },
     { href: '/admin/settings', label: t.nav.settings, adminOnly: true },
   ].filter(tab => !tab.adminOnly || role === 'admin')
+
+  // Membership CTA shown to anonymous visitors on the public landing page.
+  const PublicCta = () => (
+    <>
+      <span className="text-xs text-gray-400 hidden xl:block max-w-[340px] leading-snug">
+        {isEn
+          ? 'Research access is available to all full members of the eCommerce Hrvatska association.'
+          : 'Pristup istraživanju je dostupan svim punopravnim članovima udruge eCommerce Hrvatska.'}
+      </span>
+      <Link href="/login" className="text-sm font-semibold text-blue-700 hover:text-blue-800 uppercase whitespace-nowrap">
+        {isEn ? 'Sign in' : 'Prijavi se'}
+      </Link>
+      <span className="text-gray-300">|</span>
+      <a
+        href="https://ecommerce.hr/o-udruzi/clanstvo/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-sm font-semibold text-blue-700 hover:text-blue-800 uppercase whitespace-nowrap"
+      >
+        {isEn ? 'Become a member' : 'Učlani se'}
+      </a>
+    </>
+  )
 
   async function handleLogout() {
     await supabase.auth.signOut()
@@ -76,18 +101,26 @@ export function Nav({ email, role }: NavProps) {
             ))}
           </nav>
 
-          {/* Right side: lang + email + sign out */}
+          {/* Right side: lang + (auth ? email + sign out : membership CTA) */}
           <div className="flex items-center gap-2 shrink-0">
             <LangToggle />
-            <span className="text-xs text-gray-400 hidden lg:block truncate max-w-[160px]">
-              {email}
-            </span>
-            <button
-              onClick={handleLogout}
-              className="text-sm text-gray-500 hover:text-gray-900 transition-colors hidden md:block"
-            >
-              {t.nav.signOut}
-            </button>
+            {authed ? (
+              <>
+                <span className="text-xs text-gray-400 hidden lg:block truncate max-w-[160px]">
+                  {email}
+                </span>
+                <button
+                  onClick={handleLogout}
+                  className="text-sm text-gray-500 hover:text-gray-900 transition-colors hidden md:block"
+                >
+                  {t.nav.signOut}
+                </button>
+              </>
+            ) : (
+              <div className="hidden md:flex items-center gap-2">
+                <PublicCta />
+              </div>
+            )}
 
             {/* Mobile hamburger */}
             <button
@@ -123,15 +156,39 @@ export function Nav({ email, role }: NavProps) {
               </Link>
             ))}
           </nav>
-          <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between">
-            <span className="text-xs text-gray-400 truncate max-w-[200px]">{email}</span>
-            <button
-              onClick={handleLogout}
-              className="text-sm text-red-500 hover:text-red-700 font-medium transition-colors"
-            >
-              {t.nav.signOut}
-            </button>
-          </div>
+          {authed ? (
+            <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between">
+              <span className="text-xs text-gray-400 truncate max-w-[200px]">{email}</span>
+              <button
+                onClick={handleLogout}
+                className="text-sm text-red-500 hover:text-red-700 font-medium transition-colors"
+              >
+                {t.nav.signOut}
+              </button>
+            </div>
+          ) : (
+            <div className="px-4 py-3 border-t border-gray-100 space-y-2">
+              <p className="text-xs text-gray-400 leading-snug">
+                {isEn
+                  ? 'Research access is available to all full members of the eCommerce Hrvatska association.'
+                  : 'Pristup istraživanju je dostupan svim punopravnim članovima udruge eCommerce Hrvatska.'}
+              </p>
+              <div className="flex items-center gap-3">
+                <Link href="/login" onClick={handleTabClick} className="text-sm font-semibold text-blue-700 uppercase">
+                  {isEn ? 'Sign in' : 'Prijavi se'}
+                </Link>
+                <span className="text-gray-300">|</span>
+                <a
+                  href="https://ecommerce.hr/o-udruzi/clanstvo/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-semibold text-blue-700 uppercase"
+                >
+                  {isEn ? 'Become a member' : 'Učlani se'}
+                </a>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </header>

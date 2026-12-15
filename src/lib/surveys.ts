@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { supabaseAdmin } from '@/lib/supabase/admin'
 import type {
   Survey,
   SurveyQuestion,
@@ -43,6 +44,21 @@ export const listSurveys = cache(async (): Promise<Survey[]> => {
   const { data, error } = await supabase
     .from('surveys')
     .select('*')
+    .order('year', { ascending: false })
+    .order('edition', { ascending: true })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as Survey[]
+})
+
+// Public landing page: anonymous visitors have no RLS policy on `surveys`
+// (admin/partner only), so the RLS client returns nothing. Fetch the
+// publicly-listable surveys (published/collecting) via the service-role client.
+// Only non-sensitive metadata is rendered; actual results stay auth-gated.
+export const listPublicSurveys = cache(async (): Promise<Survey[]> => {
+  const { data, error } = await supabaseAdmin
+    .from('surveys')
+    .select('*')
+    .in('status', ['published', 'collecting'])
     .order('year', { ascending: false })
     .order('edition', { ascending: true })
   if (error) throw new Error(error.message)

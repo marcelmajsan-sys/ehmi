@@ -96,7 +96,7 @@ const en = {
   },
   research: {
     heading: 'Research',
-    subtitle: 'Choose a year and a research to open its results.',
+    subtitle: 'Choose a survey and sign in to open its results.',
     empty: 'No research published for this year yet.',
     emptyAdminHint: 'Import a new dataset with the import:survey script, then it will appear here.',
     addSurvey: 'Add research (import XLSX)',
@@ -222,7 +222,7 @@ const hr: typeof en = {
   },
   research: {
     heading: 'Istraživanja',
-    subtitle: 'Odaberi godinu i istraživanje za pregled rezultata.',
+    subtitle: 'Odaberi istraživanje i prijavi se za pregled rezultata.',
     empty: 'Za ovu godinu još nema objavljenih istraživanja.',
     emptyAdminHint: 'Uvezi novi dataset skriptom import:survey pa će se pojaviti ovdje.',
     addSurvey: 'Dodaj istraživanje (uvoz XLSX)',

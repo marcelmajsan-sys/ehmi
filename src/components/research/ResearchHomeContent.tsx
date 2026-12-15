@@ -21,10 +21,11 @@ type Props = {
   selectedYear: number | null
   surveysByYear: Record<number, Survey[]>
   role: 'admin' | 'partner'
+  isAuthenticated: boolean
   firstSurveyHref: string | null
 }
 
-export function ResearchHomeContent({ years, selectedYear, surveysByYear, role, firstSurveyHref }: Props) {
+export function ResearchHomeContent({ years, selectedYear, surveysByYear, role, isAuthenticated, firstSurveyHref }: Props) {
   const { t, lang } = useLang()
   const isAdmin = role === 'admin'
   const surveys = selectedYear ? (surveysByYear[selectedYear] ?? []) : []
@@ -93,7 +94,7 @@ export function ResearchHomeContent({ years, selectedYear, surveysByYear, role, 
                   {isAdmin ? t.research.accessFull : t.research.accessAnon}
                 </span>
                 <Link
-                  href={`/istrazivanja/${s.year}/${s.slug}`}
+                  href={isAuthenticated ? `/istrazivanja/${s.year}/${s.slug}` : '/login'}
                   className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shrink-0"
                 >
                   {t.research.openResults}
@@ -126,7 +127,7 @@ export function ResearchHomeContent({ years, selectedYear, surveysByYear, role, 
         </span>
         {firstSurveyHref && (
           <Link
-            href={firstSurveyHref}
+            href={isAuthenticated ? firstSurveyHref : '/login'}
             className="px-4 py-2 rounded-lg border border-gray-200 text-gray-700 bg-white hover:border-blue-300 hover:bg-blue-50 transition-colors"
           >
             {t.research.exploreAi}
