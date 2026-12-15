@@ -7,8 +7,10 @@ import type { AppUser, SurveyOption } from '@/app/admin/settings/page'
 type Props = {
   users: AppUser[]
   surveys: SurveyOption[]
+  assignments: Record<string, string[]>
   currentUserId: string
   addUser: (formData: FormData) => Promise<{ error: string } | undefined>
+  setPartnerSurveys: (userId: string, surveyIds: string[]) => Promise<{ error: string } | undefined>
   deleteUser: (userId: string) => Promise<{ error: string } | undefined>
 }
 
@@ -22,7 +24,7 @@ const ROLE_DESCRIPTIONS = {
   partner: { en: 'Data access — Overview & Questions only', hr: 'Pristup podacima — samo Overview i Pitanja' },
 }
 
-export function SettingsContent({ users, surveys, currentUserId, addUser, deleteUser }: Props) {
+export function SettingsContent({ users, surveys, assignments, currentUserId, addUser, setPartnerSurveys, deleteUser }: Props) {
   const { lang } = useLang()
   const isEn = lang === 'en'
   const formRef = useRef<HTMLFormElement>(null)
@@ -33,6 +35,34 @@ export function SettingsContent({ users, surveys, currentUserId, addUser, delete
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [listError, setListError] = useState('')
+  // Per-user survey-access editor.
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editSelection, setEditSelection] = useState<string[]>([])
+  const [savingId, setSavingId] = useState<string | null>(null)
+
+  function openEditor(userId: string) {
+    setListError('')
+    setConfirmId(null)
+    setEditingId(userId)
+    setEditSelection(assignments[userId] ?? [])
+  }
+
+  function toggleEditSurvey(surveyId: string) {
+    setEditSelection(prev =>
+      prev.includes(surveyId) ? prev.filter(id => id !== surveyId) : [...prev, surveyId]
+    )
+  }
+
+  function saveEditor(userId: string) {
+    setListError('')
+    setSavingId(userId)
+    startTransition(async () => {
+      const result = await setPartnerSurveys(userId, editSelection)
+      if (result?.error) setListError(result.error)
+      else setEditingId(null)
+      setSavingId(null)
+    })
+  }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -211,56 +241,120 @@ export function SettingsContent({ users, surveys, currentUserId, addUser, delete
             const isSelf = u.user_id === currentUserId
             const isConfirming = confirmId === u.user_id
             const isDeleting = deletingId === u.user_id
+            const isEditing = editingId === u.user_id
+            const isSaving = savingId === u.user_id
             return (
-              <div key={u.user_id} className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">{u.email}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {new Date(u.created_at).toLocaleDateString(isEn ? 'en-GB' : 'hr-HR')}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                    u.role === 'admin'
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'bg-gray-100 text-gray-600'
-                  }`}>
-                    {ROLE_LABELS[u.role][lang]}
-                  </span>
+              <div key={u.user_id} className="py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{u.email}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {new Date(u.created_at).toLocaleDateString(isEn ? 'en-GB' : 'hr-HR')}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                      u.role === 'admin'
+                        ? 'bg-blue-100 text-blue-700'
+                        : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      {ROLE_LABELS[u.role][lang]}
+                    </span>
 
-                  {isSelf ? (
-                    <span className="text-xs text-gray-300 select-none">
-                      {isEn ? 'You' : 'Vi'}
-                    </span>
-                  ) : isConfirming ? (
-                    <span className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleDelete(u.user_id)}
-                        disabled={isPending}
-                        className="text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
-                      >
-                        {isDeleting
-                          ? (isEn ? 'Deleting…' : 'Brišem…')
-                          : (isEn ? 'Confirm' : 'Potvrdi')}
-                      </button>
-                      <button
-                        onClick={() => setConfirmId(null)}
-                        disabled={isPending}
-                        className="text-xs text-gray-400 hover:text-gray-600 disabled:opacity-50"
-                      >
-                        {isEn ? 'Cancel' : 'Odustani'}
-                      </button>
-                    </span>
-                  ) : (
                     <button
-                      onClick={() => { setListError(''); setConfirmId(u.user_id) }}
-                      className="text-xs font-medium text-gray-400 hover:text-red-600 transition-colors"
-                      title={isEn ? 'Delete user' : 'Obriši korisnika'}
+                      onClick={() => (isEditing ? setEditingId(null) : openEditor(u.user_id))}
+                      className="text-xs font-medium text-gray-400 hover:text-blue-600 transition-colors"
                     >
-                      {isEn ? 'Delete' : 'Obriši'}
+                      {isEditing ? (isEn ? 'Close' : 'Zatvori') : (isEn ? 'Edit' : 'Uredi')}
                     </button>
-                  )}
+
+                    {isSelf ? (
+                      <span className="text-xs text-gray-300 select-none">
+                        {isEn ? 'You' : 'Vi'}
+                      </span>
+                    ) : isConfirming ? (
+                      <span className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleDelete(u.user_id)}
+                          disabled={isPending}
+                          className="text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+                        >
+                          {isDeleting
+                            ? (isEn ? 'Deleting…' : 'Brišem…')
+                            : (isEn ? 'Confirm' : 'Potvrdi')}
+                        </button>
+                        <button
+                          onClick={() => setConfirmId(null)}
+                          disabled={isPending}
+                          className="text-xs text-gray-400 hover:text-gray-600 disabled:opacity-50"
+                        >
+                          {isEn ? 'Cancel' : 'Odustani'}
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => { setListError(''); setConfirmId(u.user_id) }}
+                        className="text-xs font-medium text-gray-400 hover:text-red-600 transition-colors"
+                        title={isEn ? 'Delete user' : 'Obriši korisnika'}
+                      >
+                        {isEn ? 'Delete' : 'Obriši'}
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {isEditing && (
+                  <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                    {u.role === 'admin' ? (
+                      <p className="text-sm text-gray-500">
+                        {isEn
+                          ? 'Admins have access to all surveys automatically.'
+                          : 'Admin automatski ima pristup svim istraživanjima.'}
+                      </p>
+                    ) : surveys.length === 0 ? (
+                      <p className="text-sm text-gray-400">
+                        {isEn ? 'No surveys available.' : 'Nema dostupnih istraživanja.'}
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-xs font-medium text-gray-500 mb-2">
+                          {isEn ? 'Survey access' : 'Pristup istraživanjima'}
+                        </p>
+                        <div className="space-y-2">
+                          {surveys.map(s => (
+                            <label key={s.id} className="flex items-center gap-3 p-2.5 rounded-lg border border-gray-200 bg-white cursor-pointer has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 transition-colors">
+                              <input
+                                type="checkbox"
+                                checked={editSelection.includes(s.id)}
+                                onChange={() => toggleEditSurvey(s.id)}
+                                className="accent-blue-600"
+                              />
+                              <span className="text-sm text-gray-900">
+                                {s.title} <span className="text-gray-400">· {s.year}</span>
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                        <div className="flex items-center gap-3 mt-3">
+                          <button
+                            onClick={() => saveEditor(u.user_id)}
+                            disabled={isPending}
+                            className="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                          >
+                            {isSaving ? (isEn ? 'Saving…' : 'Spremam…') : (isEn ? 'Save' : 'Spremi')}
+                          </button>
+                          <button
+                            onClick={() => setEditingId(null)}
+                            disabled={isPending}
+                            className="text-xs text-gray-400 hover:text-gray-600 disabled:opacity-50"
+                          >
+                            {isEn ? 'Cancel' : 'Odustani'}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             )
           })}

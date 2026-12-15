@@ -58,6 +58,27 @@ async function addUser(formData: FormData) {
   revalidatePath('/admin/surveys/partners')
 }
 
+async function setPartnerSurveys(userId: string, surveyIds: string[]) {
+  'use server'
+  const current = await getCurrentUser()
+  if (!current || current.role !== 'admin') return { error: 'forbidden' }
+
+  // Replace the partner's survey_partners rows with the new selection.
+  const { error: delErr } = await supabaseAdmin
+    .from('survey_partners').delete().eq('partner_id', userId)
+  if (delErr) return { error: delErr.message }
+
+  if (surveyIds.length) {
+    const { error: insErr } = await supabaseAdmin
+      .from('survey_partners')
+      .insert(surveyIds.map(sid => ({ survey_id: sid, partner_id: userId })))
+    if (insErr) return { error: insErr.message }
+  }
+
+  revalidatePath('/admin/settings')
+  revalidatePath('/admin/surveys/partners')
+}
+
 async function deleteUser(userId: string) {
   'use server'
   const current = await getCurrentUser()
@@ -75,7 +96,7 @@ async function deleteUser(userId: string) {
 export default async function SettingsPage() {
   const current = await getCurrentUser()
 
-  const [{ data: users }, { data: surveys }] = await Promise.all([
+  const [{ data: users }, { data: surveys }, { data: partnerRows }] = await Promise.all([
     supabaseAdmin
       .from('app_users')
       .select('user_id, email, role, created_at')
@@ -85,14 +106,23 @@ export default async function SettingsPage() {
       .select('id, title, year')
       .order('year', { ascending: false })
       .order('edition', { ascending: true }),
+    supabaseAdmin.from('survey_partners').select('survey_id, partner_id'),
   ])
+
+  // partner_id -> [survey_id] for pre-checking the per-user editor.
+  const assignments: Record<string, string[]> = {}
+  for (const r of (partnerRows ?? []) as { survey_id: string; partner_id: string }[]) {
+    (assignments[r.partner_id] ??= []).push(r.survey_id)
+  }
 
   return (
     <SettingsContent
       users={(users ?? []) as AppUser[]}
       surveys={(surveys ?? []) as SurveyOption[]}
+      assignments={assignments}
       currentUserId={current?.user.id ?? ''}
       addUser={addUser}
+      setPartnerSurveys={setPartnerSurveys}
       deleteUser={deleteUser}
     />
   )
