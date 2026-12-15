@@ -43,7 +43,7 @@ export default function LoginPage() {
       <div className="max-w-sm w-full">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-gray-900">eCommerce Hrvatska</h1>
-          <p className="text-gray-500 mt-1 text-sm">Market Insights 2026</p>
+          <p className="text-gray-500 mt-1 text-sm">Market Insights</p>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
           <h2 className="text-base font-semibold text-gray-900 mb-5">{t.login.heading}</h2>
@@ -90,7 +90,15 @@ export default function LoginPage() {
           </p>
         </div>
         <p className="text-center text-xs text-gray-400 mt-6">
-          Powered by Ecommerce d.o.o. © 2026
+          Powered by eCommerce Hrvatska |{' '}
+          <a
+            href="https://www.ecommerce.hr"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-gray-600 transition-colors"
+          >
+            www.ecommerce.hr
+          </a>
         </p>
       </div>
     </div>
