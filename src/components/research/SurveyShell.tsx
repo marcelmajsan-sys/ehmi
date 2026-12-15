@@ -42,23 +42,31 @@ export function SurveyShell({ survey, role, allSurveys, hasRatings, children }: 
           <span>›</span>
           <span className="text-gray-900 font-medium">{survey.title}</span>
         </div>
-        <select
-          value={survey.slug}
-          onChange={e => {
-            const target = allSurveys.find(s => s.slug === e.target.value)
-            if (target) router.push(`/istrazivanja/${target.year}/${target.slug}`)
-          }}
-          aria-label={t.surveyTabs.switchSurvey}
-          className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          {years.map(y => (
-            <optgroup key={y} label={String(y)}>
-              {byYear[y].map(s => (
-                <option key={s.slug} value={s.slug}>{s.title}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <select
+            value={survey.slug}
+            onChange={e => {
+              const target = allSurveys.find(s => s.slug === e.target.value)
+              if (target) router.push(`/istrazivanja/${target.year}/${target.slug}`)
+            }}
+            aria-label={t.surveyTabs.switchSurvey}
+            className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {years.map(y => (
+              <optgroup key={y} label={String(y)}>
+                {byYear[y].map(s => (
+                  <option key={s.slug} value={s.slug}>{s.title}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <a
+            href={`/api/surveys/${survey.slug}/export`}
+            className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50 transition-colors whitespace-nowrap"
+          >
+            {role === 'admin' ? t.surveyTabs.exportAdmin : t.surveyTabs.exportPartner}
+          </a>
+        </div>
       </div>
 
       {role === 'partner' && (

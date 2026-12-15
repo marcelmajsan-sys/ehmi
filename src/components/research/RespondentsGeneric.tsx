@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useLang } from '@/lib/lang-context'
-import type { RespondentPrivate, SurveyAnswerPublic, SurveyQuestion, SurveyResponseRow } from '@/lib/surveys'
+import { formatAnswerCell, type RespondentPrivate, type SurveyAnswerPublic, type SurveyQuestion, type SurveyResponseRow } from '@/lib/surveys'
 
 type Props = {
   responses: SurveyResponseRow[]
@@ -15,20 +15,6 @@ type Props = {
 function shortDate(iso: string | null, lang: string): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : 'hr-HR', { day: '2-digit', month: '2-digit', year: '2-digit' })
-}
-
-function formatAnswer(rows: SurveyAnswerPublic[]): string {
-  if (rows[0]?.sub_key) {
-    return rows.map(r => `${r.sub_key}: ${r.value_num}`).join(' · ')
-  }
-  const withOption = rows.filter(r => r.option)
-  if (withOption.length) {
-    return withOption.map(r => (r.value_text ? `${r.option} (${r.value_text})` : r.option)).join(', ')
-  }
-  const r = rows[0]
-  if (r?.value_text) return r.value_text
-  if (r?.value_num != null) return String(r.value_num)
-  return '—'
 }
 
 export function RespondentsGeneric({ responses, answers, questions, respondentsPrivate, isAdmin }: Props) {
@@ -102,10 +88,12 @@ export function RespondentsGeneric({ responses, answers, questions, respondentsP
                           {questions.map(q => {
                             const rows = answersByResponse.get(r.id)?.get(q.id)
                             if (!rows || !rows.length) return null
+                            const text = formatAnswerCell(rows)
+                            if (!text) return null
                             return (
                               <div key={q.key}>
                                 <p className="text-xs font-medium text-gray-500 mb-0.5">{q.label}</p>
-                                <p className="text-sm text-gray-900">{formatAnswer(rows)}</p>
+                                <p className="text-sm text-gray-900">{text}</p>
                               </div>
                             )
                           })}

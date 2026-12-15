@@ -143,6 +143,24 @@ export const getRespondentsPrivate = cache(async (surveyId: string): Promise<Res
   return rows.map(({ response_id, first_name, last_name, email, webshop_url }) => ({ response_id, first_name, last_name, email, webshop_url }))
 })
 
+// Renders the answer rows for one (response, question) pair as display text.
+// Shared between the "Pojedinačni odgovori" tab and the export endpoint so
+// both read the same rating_group/multi/text/number formatting rules.
+export function formatAnswerCell(rows: SurveyAnswerPublic[]): string {
+  if (!rows.length) return ''
+  if (rows[0].sub_key) {
+    return rows.map(r => `${r.sub_key}: ${r.value_num}`).join(' · ')
+  }
+  const withOption = rows.filter(r => r.option)
+  if (withOption.length) {
+    return withOption.map(r => (r.value_text ? `${r.option} (${r.value_text})` : r.option)).join(', ')
+  }
+  const r = rows[0]
+  if (r.value_text) return r.value_text
+  if (r.value_num != null) return String(r.value_num)
+  return ''
+}
+
 export type ChartItem = { option_value: string; count: number; pct: number }
 export type AggMap = Record<string, ChartItem[]>
 
