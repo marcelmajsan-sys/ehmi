@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import { useLang } from '@/lib/lang-context'
-import type { Survey } from '@/lib/surveys'
+import type { Survey } from '@/lib/survey-types'
 import type { PartnerUser } from '@/app/admin/surveys/partners/page'
 
 type Props = {

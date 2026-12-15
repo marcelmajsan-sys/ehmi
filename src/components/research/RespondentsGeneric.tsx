@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useLang } from '@/lib/lang-context'
-import { formatAnswerCell, type RespondentPrivate, type SurveyAnswerPublic, type SurveyQuestion, type SurveyResponseRow } from '@/lib/surveys'
+import { formatAnswerCell, type RespondentPrivate, type SurveyAnswerPublic, type SurveyQuestion, type SurveyResponseRow } from '@/lib/survey-types'
 
 type Props = {
   responses: SurveyResponseRow[]

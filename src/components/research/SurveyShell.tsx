@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useLang } from '@/lib/lang-context'
-import type { Survey } from '@/lib/surveys'
+import type { Survey } from '@/lib/survey-types'
 
 type Props = {
   survey: Survey

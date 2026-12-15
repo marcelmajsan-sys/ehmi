@@ -1,6 +1,6 @@
 'use client'
 
-import type { SurveyAnswerPublic, SurveyQuestion } from '@/lib/surveys'
+import type { SurveyAnswerPublic, SurveyQuestion } from '@/lib/survey-types'
 
 type Props = { questions: SurveyQuestion[]; answers: SurveyAnswerPublic[] }
 

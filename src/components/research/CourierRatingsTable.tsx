@@ -1,7 +1,7 @@
 'use client'
 
 import { useLang } from '@/lib/lang-context'
-import type { CourierRating } from '@/lib/surveys'
+import type { CourierRating } from '@/lib/survey-types'
 
 type Props = {
   ratings: CourierRating[]

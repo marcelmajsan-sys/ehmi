@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useLang } from '@/lib/lang-context'
-import type { Survey } from '@/lib/surveys'
+import type { Survey } from '@/lib/survey-types'
 
 const STATUS_STYLE: Record<Survey['status'], string> = {
   draft: 'bg-gray-100 text-gray-600',

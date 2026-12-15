@@ -3,7 +3,7 @@
 import { useLang } from '@/lib/lang-context'
 import { SurveyBarChart } from '@/components/charts/SurveyBarChart'
 import { SurveyPieChart } from '@/components/charts/SurveyPieChart'
-import type { AggMap, OtherAnswerMap, SurveyQuestion } from '@/lib/surveys'
+import type { AggMap, OtherAnswerMap, SurveyQuestion } from '@/lib/survey-types'
 
 type Props = {
   questions: SurveyQuestion[]

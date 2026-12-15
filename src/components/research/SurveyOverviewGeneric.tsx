@@ -4,7 +4,7 @@ import { useLang } from '@/lib/lang-context'
 import { KpiCard } from '@/components/KpiCard'
 import { CourierRatingsTable } from '@/components/research/CourierRatingsTable'
 import { QuestionDistributionGrid } from '@/components/research/QuestionDistributionGrid'
-import type { AggMap, CourierRating, Survey, SurveyQuestion } from '@/lib/surveys'
+import type { AggMap, CourierRating, Survey, SurveyQuestion } from '@/lib/survey-types'
 
 type Props = {
   survey: Survey
