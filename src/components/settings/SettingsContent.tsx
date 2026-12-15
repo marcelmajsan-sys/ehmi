@@ -2,10 +2,11 @@
 
 import { useRef, useState, useTransition } from 'react'
 import { useLang } from '@/lib/lang-context'
-import type { AppUser } from '@/app/admin/settings/page'
+import type { AppUser, SurveyOption } from '@/app/admin/settings/page'
 
 type Props = {
   users: AppUser[]
+  surveys: SurveyOption[]
   currentUserId: string
   addUser: (formData: FormData) => Promise<{ error: string } | undefined>
   deleteUser: (userId: string) => Promise<{ error: string } | undefined>
@@ -21,12 +22,13 @@ const ROLE_DESCRIPTIONS = {
   partner: { en: 'Data access — Overview & Questions only', hr: 'Pristup podacima — samo Overview i Pitanja' },
 }
 
-export function SettingsContent({ users, currentUserId, addUser, deleteUser }: Props) {
+export function SettingsContent({ users, surveys, currentUserId, addUser, deleteUser }: Props) {
   const { lang } = useLang()
   const isEn = lang === 'en'
   const formRef = useRef<HTMLFormElement>(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [role, setRole] = useState<'admin' | 'partner'>('partner')
   const [isPending, startTransition] = useTransition()
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -44,6 +46,7 @@ export function SettingsContent({ users, currentUserId, addUser, deleteUser }: P
       } else {
         setSuccess(isEn ? 'User created successfully.' : 'Korisnik uspješno kreiran.')
         formRef.current?.reset()
+        setRole('partner')
       }
     })
   }
@@ -116,23 +119,65 @@ export function SettingsContent({ users, currentUserId, addUser, deleteUser }: P
               {isEn ? 'Role' : 'Uloga'}
             </label>
             <div className="grid sm:grid-cols-2 gap-3">
-              {(['admin', 'partner'] as const).map(role => (
-                <label key={role} className="relative flex items-start gap-3 p-4 rounded-lg border border-gray-200 cursor-pointer has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 transition-colors">
+              {(['admin', 'partner'] as const).map(r => (
+                <label key={r} className="relative flex items-start gap-3 p-4 rounded-lg border border-gray-200 cursor-pointer has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 transition-colors">
                   <input
                     type="radio"
                     name="role"
-                    value={role}
-                    defaultChecked={role === 'partner'}
+                    value={r}
+                    checked={role === r}
+                    onChange={() => setRole(r)}
                     className="mt-0.5 accent-blue-600"
                   />
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">{ROLE_LABELS[role][lang]}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{ROLE_DESCRIPTIONS[role][lang]}</p>
+                    <p className="text-sm font-semibold text-gray-900">{ROLE_LABELS[r][lang]}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">{ROLE_DESCRIPTIONS[r][lang]}</p>
                   </div>
                 </label>
               ))}
             </div>
           </div>
+
+          {/* Survey access — admins get everything; partners are scoped. */}
+          {role === 'admin' ? (
+            <p className="text-sm text-gray-500 bg-gray-50 rounded-lg px-3 py-2.5">
+              {isEn
+                ? 'Admins have access to all surveys automatically.'
+                : 'Admin automatski ima pristup svim istraživanjima.'}
+            </p>
+          ) : (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {isEn ? 'Survey access' : 'Pristup istraživanjima'}
+              </label>
+              {surveys.length === 0 ? (
+                <p className="text-sm text-gray-400">
+                  {isEn ? 'No surveys available.' : 'Nema dostupnih istraživanja.'}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {surveys.map(s => (
+                    <label key={s.id} className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 cursor-pointer has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 transition-colors">
+                      <input
+                        type="checkbox"
+                        name="surveyIds"
+                        value={s.id}
+                        className="accent-blue-600"
+                      />
+                      <span className="text-sm text-gray-900">
+                        {s.title} <span className="text-gray-400">· {s.year}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-gray-400 mt-2">
+                {isEn
+                  ? 'Partners only see the surveys you tick here. You can change this later under Partners & access.'
+                  : 'Partner vidi samo označena istraživanja. Kasnije možeš promijeniti pod Partneri i pristup.'}
+              </p>
+            </div>
+          )}
 
           {error && (
             <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>

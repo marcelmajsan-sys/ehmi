@@ -10,6 +10,12 @@ export type AppUser = {
   created_at: string
 }
 
+export type SurveyOption = {
+  id: string
+  title: string
+  year: number
+}
+
 async function addUser(formData: FormData) {
   'use server'
   const current = await getCurrentUser()
@@ -36,7 +42,20 @@ async function addUser(formData: FormData) {
     created_by: current.user.id,
   })
 
+  // Admins see every survey via RLS (is_admin()); nothing to grant. Partners
+  // only see surveys explicitly assigned in survey_partners — write the ones
+  // the admin ticked in the form.
+  if (role === 'partner') {
+    const surveyIds = (formData.getAll('surveyIds') as string[]).filter(Boolean)
+    if (surveyIds.length) {
+      await supabaseAdmin
+        .from('survey_partners')
+        .insert(surveyIds.map(sid => ({ survey_id: sid, partner_id: data.user.id })))
+    }
+  }
+
   revalidatePath('/admin/settings')
+  revalidatePath('/admin/surveys/partners')
 }
 
 async function deleteUser(userId: string) {
@@ -56,14 +75,22 @@ async function deleteUser(userId: string) {
 export default async function SettingsPage() {
   const current = await getCurrentUser()
 
-  const { data: users } = await supabaseAdmin
-    .from('app_users')
-    .select('user_id, email, role, created_at')
-    .order('created_at', { ascending: true })
+  const [{ data: users }, { data: surveys }] = await Promise.all([
+    supabaseAdmin
+      .from('app_users')
+      .select('user_id, email, role, created_at')
+      .order('created_at', { ascending: true }),
+    supabaseAdmin
+      .from('surveys')
+      .select('id, title, year')
+      .order('year', { ascending: false })
+      .order('edition', { ascending: true }),
+  ])
 
   return (
     <SettingsContent
       users={(users ?? []) as AppUser[]}
+      surveys={(surveys ?? []) as SurveyOption[]}
       currentUserId={current?.user.id ?? ''}
       addUser={addUser}
       deleteUser={deleteUser}
