@@ -18,9 +18,7 @@ type S = OverviewStats
 
 const en = {
   nav: {
-    overview: 'Summary',
-    questions: 'All results',
-    explore: 'Explore data',
+    overview: 'Research',
     users: 'Users',
     activity: 'Activity',
     settings: 'Settings',
@@ -145,9 +143,7 @@ const en = {
 
 const hr: typeof en = {
   nav: {
-    overview: 'Sažetak',
-    questions: 'Svi rezultati',
-    explore: 'Istraži podatke',
+    overview: 'Istraživanja',
     users: 'Ispitanici',
     activity: 'Aktivnost',
     settings: 'Postavke',
