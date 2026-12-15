@@ -18,7 +18,8 @@ export function Nav({ email, role }: NavProps) {
 
   const tabs = [
     { href: '/', label: t.nav.overview, adminOnly: false },
-    { href: '/admin/users', label: t.nav.users, adminOnly: true },
+    // "Ispitanici" (/admin/users) removed from the nav — respondent-level data
+    // is now reached per-survey via the admin-only "Pojedinačni odgovori" tab.
     { href: '/admin/surveys/partners', label: t.research.partnersAccess, adminOnly: true },
     { href: '/admin/activity', label: t.nav.activity, adminOnly: true },
     { href: '/admin/settings', label: t.nav.settings, adminOnly: true },
