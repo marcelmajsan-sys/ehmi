@@ -61,12 +61,14 @@ export function SurveyShell({ survey, role, allSurveys, hasRatings, children }: 
               </optgroup>
             ))}
           </select>
-          <a
-            href={`/api/surveys/${survey.slug}/export`}
-            className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50 transition-colors whitespace-nowrap"
-          >
-            {role === 'admin' ? t.surveyTabs.exportAdmin : t.surveyTabs.exportPartner}
-          </a>
+          {role === 'admin' && (
+            <a
+              href={`/api/surveys/${survey.slug}/export`}
+              className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50 transition-colors whitespace-nowrap"
+            >
+              {t.surveyTabs.exportAdmin}
+            </a>
+          )}
         </div>
       </div>
 

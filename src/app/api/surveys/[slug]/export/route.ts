@@ -25,6 +25,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
   const { data: appUser } = await supabase.from('app_users').select('role').eq('user_id', user.id).single()
   const role = appUser?.role as Role | undefined
   if (!role) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  // Export is admin-only — partners may not download data (not even anonymised).
+  if (role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const survey = await getSurveyBySlug(slug)
   if (!survey) return NextResponse.json({ error: 'Not found' }, { status: 404 })
