@@ -11,6 +11,8 @@ type Props = {
   currentUserId: string
   addUser: (formData: FormData) => Promise<{ error: string } | undefined>
   setPartnerSurveys: (userId: string, surveyIds: string[]) => Promise<{ error: string } | undefined>
+  changeUserEmail: (userId: string, email: string) => Promise<{ error: string } | undefined>
+  changeUserPassword: (userId: string, password: string) => Promise<{ error: string } | undefined>
   deleteUser: (userId: string) => Promise<{ error: string } | undefined>
 }
 
@@ -24,7 +26,7 @@ const ROLE_DESCRIPTIONS = {
   partner: { en: 'Data access — Overview & Questions only', hr: 'Pristup podacima — samo Overview i Pitanja' },
 }
 
-export function SettingsContent({ users, surveys, assignments, currentUserId, addUser, setPartnerSurveys, deleteUser }: Props) {
+export function SettingsContent({ users, surveys, assignments, currentUserId, addUser, setPartnerSurveys, changeUserEmail, changeUserPassword, deleteUser }: Props) {
   const { lang } = useLang()
   const isEn = lang === 'en'
   const formRef = useRef<HTMLFormElement>(null)
@@ -35,22 +37,45 @@ export function SettingsContent({ users, surveys, assignments, currentUserId, ad
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [listError, setListError] = useState('')
-  // Per-user survey-access editor.
+  // Per-user editor (email + survey access) and password change.
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editSelection, setEditSelection] = useState<string[]>([])
+  const [editEmail, setEditEmail] = useState('')
   const [savingId, setSavingId] = useState<string | null>(null)
+  const [pwId, setPwId] = useState<string | null>(null)
+  const [pwValue, setPwValue] = useState('')
 
-  function openEditor(userId: string) {
+  function openEditor(userId: string, email: string) {
     setListError('')
     setConfirmId(null)
+    setPwId(null)
     setEditingId(userId)
     setEditSelection(assignments[userId] ?? [])
+    setEditEmail(email)
+  }
+
+  function openPassword(userId: string) {
+    setListError('')
+    setConfirmId(null)
+    setEditingId(null)
+    setPwId(userId)
+    setPwValue('')
   }
 
   function toggleEditSurvey(surveyId: string) {
     setEditSelection(prev =>
       prev.includes(surveyId) ? prev.filter(id => id !== surveyId) : [...prev, surveyId]
     )
+  }
+
+  function saveEmail(userId: string) {
+    setListError('')
+    setSavingId(userId)
+    startTransition(async () => {
+      const result = await changeUserEmail(userId, editEmail)
+      if (result?.error) setListError(result.error)
+      setSavingId(null)
+    })
   }
 
   function saveEditor(userId: string) {
@@ -60,6 +85,21 @@ export function SettingsContent({ users, surveys, assignments, currentUserId, ad
       const result = await setPartnerSurveys(userId, editSelection)
       if (result?.error) setListError(result.error)
       else setEditingId(null)
+      setSavingId(null)
+    })
+  }
+
+  function savePassword(userId: string) {
+    setListError('')
+    if (pwValue.length < 8) {
+      setListError(isEn ? 'Password must be at least 8 characters.' : 'Lozinka mora imati najmanje 8 znakova.')
+      return
+    }
+    setSavingId(userId)
+    startTransition(async () => {
+      const result = await changeUserPassword(userId, pwValue)
+      if (result?.error) setListError(result.error)
+      else { setPwId(null); setPwValue('') }
       setSavingId(null)
     })
   }
@@ -242,6 +282,7 @@ export function SettingsContent({ users, surveys, assignments, currentUserId, ad
             const isConfirming = confirmId === u.user_id
             const isDeleting = deletingId === u.user_id
             const isEditing = editingId === u.user_id
+            const isPwOpen = pwId === u.user_id
             const isSaving = savingId === u.user_id
             return (
               <div key={u.user_id} className="py-3">
@@ -262,10 +303,17 @@ export function SettingsContent({ users, surveys, assignments, currentUserId, ad
                     </span>
 
                     <button
-                      onClick={() => (isEditing ? setEditingId(null) : openEditor(u.user_id))}
+                      onClick={() => (isEditing ? setEditingId(null) : openEditor(u.user_id, u.email))}
                       className="text-xs font-medium text-gray-400 hover:text-blue-600 transition-colors"
                     >
                       {isEditing ? (isEn ? 'Close' : 'Zatvori') : (isEn ? 'Edit' : 'Uredi')}
+                    </button>
+
+                    <button
+                      onClick={() => (isPwOpen ? setPwId(null) : openPassword(u.user_id))}
+                      className="text-xs font-medium text-gray-400 hover:text-blue-600 transition-colors"
+                    >
+                      {isPwOpen ? (isEn ? 'Close' : 'Zatvori') : (isEn ? 'Change password' : 'Lozinka')}
                     </button>
 
                     {isSelf ? (
@@ -304,7 +352,25 @@ export function SettingsContent({ users, surveys, assignments, currentUserId, ad
                 </div>
 
                 {isEditing && (
-                  <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                  <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-4">
+                    <div>
+                      <p className="text-xs font-medium text-gray-500 mb-2">Email</p>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="email"
+                          value={editEmail}
+                          onChange={e => setEditEmail(e.target.value)}
+                          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        <button
+                          onClick={() => saveEmail(u.user_id)}
+                          disabled={isPending || !editEmail.includes('@')}
+                          className="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors shrink-0"
+                        >
+                          {isSaving ? (isEn ? 'Saving…' : 'Spremam…') : (isEn ? 'Save email' : 'Spremi email')}
+                        </button>
+                      </div>
+                    </div>
                     {u.role === 'admin' ? (
                       <p className="text-sm text-gray-500">
                         {isEn
@@ -353,6 +419,31 @@ export function SettingsContent({ users, surveys, assignments, currentUserId, ad
                         </div>
                       </>
                     )}
+                  </div>
+                )}
+
+                {isPwOpen && (
+                  <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                    <p className="text-xs font-medium text-gray-500 mb-2">
+                      {isEn ? 'New password' : 'Nova lozinka'}
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="text"
+                        value={pwValue}
+                        onChange={e => setPwValue(e.target.value)}
+                        autoComplete="new-password"
+                        placeholder={isEn ? 'min. 8 characters' : 'min. 8 znakova'}
+                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <button
+                        onClick={() => savePassword(u.user_id)}
+                        disabled={isPending || pwValue.length < 8}
+                        className="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors shrink-0"
+                      >
+                        {isSaving ? (isEn ? 'Saving…' : 'Spremam…') : (isEn ? 'Set password' : 'Postavi lozinku')}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

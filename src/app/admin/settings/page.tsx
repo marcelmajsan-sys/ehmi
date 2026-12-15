@@ -79,6 +79,27 @@ async function setPartnerSurveys(userId: string, surveyIds: string[]) {
   revalidatePath('/admin/surveys/partners')
 }
 
+async function changeUserEmail(userId: string, email: string) {
+  'use server'
+  const current = await getCurrentUser()
+  if (!current || current.role !== 'admin') return { error: 'forbidden' }
+  const e = email.trim().toLowerCase()
+  if (!e || !e.includes('@')) return { error: 'Invalid email' }
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { email: e, email_confirm: true })
+  if (error) return { error: error.message }
+  await supabaseAdmin.from('app_users').update({ email: e }).eq('user_id', userId)
+  revalidatePath('/admin/settings')
+}
+
+async function changeUserPassword(userId: string, password: string) {
+  'use server'
+  const current = await getCurrentUser()
+  if (!current || current.role !== 'admin') return { error: 'forbidden' }
+  if (!password || password.length < 8) return { error: 'Password must be at least 8 characters' }
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password })
+  if (error) return { error: error.message }
+}
+
 async function deleteUser(userId: string) {
   'use server'
   const current = await getCurrentUser()
@@ -123,6 +144,8 @@ export default async function SettingsPage() {
       currentUserId={current?.user.id ?? ''}
       addUser={addUser}
       setPartnerSurveys={setPartnerSurveys}
+      changeUserEmail={changeUserEmail}
+      changeUserPassword={changeUserPassword}
       deleteUser={deleteUser}
     />
   )
