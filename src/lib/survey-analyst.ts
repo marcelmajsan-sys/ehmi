@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { AnalystError, stripCodeFence, type Role, type AnalystResult } from '@/lib/analyst'
-import { buildCourierRatings, type Survey, type SurveyQuestion, type SurveyAnswerPublic } from '@/lib/surveys'
+import { buildCourierRatings, PARTNER_HIDDEN_QUESTION_KEYS, type Survey, type SurveyQuestion, type SurveyAnswerPublic } from '@/lib/surveys'
 
 // Same defense-in-depth pattern as lib/analyst.ts (the legacy single-survey
 // analyst): execute_analyst_query is SECURITY DEFINER and bypasses RLS, so the
@@ -127,6 +127,21 @@ export async function runSurveyAnalystQuery(opts: {
   const hiddenRating = questions.filter(q => q.type === 'rating_group' && !allowedRatingKeys.has(q.key))
   const visibleQuestions = questions.filter(q => !(q.type === 'rating_group' && !allowedRatingKeys.has(q.key)))
 
+  // Partner-hidden questions (contact/membership) are stripped from `questions`
+  // upstream, so they never reach the partner's schema. But the same rows still
+  // live in the aggregate views a partner may query, so — exactly like the
+  // courier guard below — reject any SQL that reaches them by key or id. Their
+  // ids aren't in `questions` here, so fetch them directly.
+  let partnerHiddenTokens: string[] = []
+  if (role === 'partner') {
+    const { data: hiddenRows } = await admin
+      .from('survey_questions')
+      .select('id, key')
+      .eq('survey_id', survey.id)
+      .in('key', [...PARTNER_HIDDEN_QUESTION_KEYS])
+    partnerHiddenTokens = ((hiddenRows ?? []) as { id: string; key: string }[]).flatMap(q => [q.id, q.key])
+  }
+
   const sqlMsg = await anthropic.messages.create({
     model: 'claude-sonnet-4-6',
     max_tokens: 1024,
@@ -151,6 +166,9 @@ export async function runSurveyAnalystQuery(opts: {
   const hiddenTokens = hiddenRating.flatMap(q => [q.id, q.key])
   if (hiddenTokens.some(tok => sql.includes(tok))) {
     throw new AnalystError('Ratings for couriers outside the top 3 are not available in this tool.', 422, sql)
+  }
+  if (partnerHiddenTokens.some(tok => sql.includes(tok))) {
+    throw new AnalystError('This question is not available in this tool.', 422, sql)
   }
 
   const { data: rows, error: dbError } = await admin.rpc('execute_analyst_query', { query_text: sql })

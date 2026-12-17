@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { getCurrentUser } from '@/lib/auth'
 import type {
   Survey,
   SurveyQuestion,
@@ -72,9 +73,22 @@ export const getSurveyBySlug = cache(async (slug: string): Promise<Survey | null
   return data as Survey | null
 })
 
+// Contact/membership questions hidden from partners entirely. They aren't
+// is_pii (so the DB filter below keeps them), but partners shouldn't see who
+// runs the shop, the extra-contact ask, or association membership — not in the
+// "Sva pitanja" grid, the overview question count, or the AI analyst scheme.
+// Keyed by the full descriptive question key (unique across surveys in practice).
+export const PARTNER_HIDDEN_QUESTION_KEYS = new Set([
+  // logistika-dostava-2026
+  'q41_jeste_li_vi_zaduzeni_za_vodenje_webshopa',
+  'q42_zelite_li_upisati_jos_jedan_kontakt_kome_mozemo_slati_obavi',
+  'q47_jeste_li_clan_udruge_ecommerce_hrvatska',
+])
+
 // Questions visible to the caller's role, with PII questions always excluded —
 // is_pii answers are surfaced separately via survey_respondents_private for
-// admin, never through the generic question/answer rendering.
+// admin, never through the generic question/answer rendering. Partners also get
+// PARTNER_HIDDEN_QUESTION_KEYS stripped; admins see the full set.
 export const getSurveyQuestions = cache(async (surveyId: string): Promise<SurveyQuestion[]> => {
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -84,7 +98,11 @@ export const getSurveyQuestions = cache(async (surveyId: string): Promise<Survey
     .eq('is_pii', false)
     .order('position')
   if (error) throw new Error(error.message)
-  return (data ?? []) as SurveyQuestion[]
+  const rows = (data ?? []) as SurveyQuestion[]
+
+  const current = await getCurrentUser()
+  if (current?.role === 'admin') return rows
+  return rows.filter(q => !PARTNER_HIDDEN_QUESTION_KEYS.has(q.key))
 })
 
 export const getSurveyResponses = cache(async (surveyId: string): Promise<SurveyResponseRow[]> => {
