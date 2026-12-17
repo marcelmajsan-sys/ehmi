@@ -2,7 +2,8 @@
 
 Portal za prikaz rezultata istraživanja udruge eCommerce Hrvatska. Više istraživanja po
 godinama; trenutno dva: **Istraživanje web trgovina 2026** (`web-trgovine-2026`, legacy
-model) i **Logistika i dostava 2026** (`logistika-dostava-2026`, generički model).
+model) i **Logistika i pakiranje 2026** (`logistika-dostava-2026`, generički model;
+slug je ostao `logistika-dostava-2026` radi ruta/importa).
 Javna naslovnica, login za rezultate, dvije uloge (admin / partner), HR/EN sučelje.
 
 **Live:** https://research.ecommerce.hr  
