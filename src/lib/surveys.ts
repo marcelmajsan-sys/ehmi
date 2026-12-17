@@ -73,13 +73,17 @@ export const getSurveyBySlug = cache(async (slug: string): Promise<Survey | null
   return data as Survey | null
 })
 
-// Contact/membership questions hidden from partners entirely. They aren't
-// is_pii (so the DB filter below keeps them), but partners shouldn't see who
-// runs the shop, the extra-contact ask, or association membership — not in the
-// "Sva pitanja" grid, the overview question count, or the AI analyst scheme.
-// Keyed by the full descriptive question key (unique across surveys in practice).
+// Contact/membership and sales-lead questions hidden from partners entirely.
+// They aren't is_pii (so the DB filter below keeps them), but partners
+// shouldn't see who runs the shop, the extra-contact ask, association
+// membership, or the packaging-optimization / free-analysis lead questions —
+// not in the "Sva pitanja" grid, the overview question count, or the AI
+// analyst scheme. Keyed by the full descriptive question key (unique across
+// surveys in practice).
 export const PARTNER_HIDDEN_QUESTION_KEYS = new Set([
   // logistika-dostava-2026
+  'q39_planirate_li_optimizaciju_procesa_pakiranja_u_sljedecih_12_',
+  'q40_biste_li_bili_zainteresirani_za_besplatnu_strucnu_analizu_p',
   'q41_jeste_li_vi_zaduzeni_za_vodenje_webshopa',
   'q42_zelite_li_upisati_jos_jedan_kontakt_kome_mozemo_slati_obavi',
   'q47_jeste_li_clan_udruge_ecommerce_hrvatska',
